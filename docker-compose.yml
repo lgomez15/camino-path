@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3010:3000"
+    volumes:
+      - db_data:/data
+    environment:
+      - PORT=3000
+      - ACCESS_CODE=20042904
+    restart: unless-stopped
+
+volumes:
+  db_data:
