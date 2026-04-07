@@ -117,6 +117,72 @@
     .history-item .time { color: #e94560; font-weight: 600; }
     .history-item .note-text { color: #aaa; font-style: italic; margin-top: 2px; }
 
+    /* Puzzle modal */
+    .puzzle-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .puzzle-box {
+      background: #16213e;
+      border: 2px solid #e94560;
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+    }
+    .puzzle-box h2 {
+      font-size: 1.1rem;
+      margin-bottom: 6px;
+      color: #e94560;
+    }
+    .puzzle-box .puzzle-emoji { font-size: 2.5rem; margin-bottom: 8px; }
+    .puzzle-box .puzzle-question {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+    .puzzle-box input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #0f3460;
+      border-radius: 10px;
+      background: #1a1a2e;
+      color: white;
+      font-size: 1.2rem;
+      text-align: center;
+      outline: none;
+      margin-bottom: 10px;
+    }
+    .puzzle-box input:focus { border-color: #e94560; }
+    .puzzle-box .puzzle-hint {
+      font-size: 0.75rem;
+      color: #666;
+      margin-bottom: 12px;
+    }
+    .puzzle-box .puzzle-buttons {
+      display: flex;
+      gap: 8px;
+    }
+    .puzzle-box .puzzle-buttons button {
+      flex: 1;
+    }
+    .puzzle-shake {
+      animation: shake 0.4s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
     @media (min-width: 768px) {
       #map { height: 65vh; }
     }
@@ -255,9 +321,183 @@
       setTimeout(() => { toast.style.opacity = 0; setTimeout(() => toast.remove(), 300); }, 2500);
     }
 
-    function markLocation() {
+    // ---- Puzzle system ----
+    function generatePuzzle() {
+      const puzzles = [
+        generateMathPuzzle,
+        generateSequencePuzzle,
+        generateEmojiMathPuzzle,
+        generateRomanPuzzle,
+        generateWordPuzzle,
+        generateMultiplyPuzzle,
+      ];
+      return puzzles[Math.floor(Math.random() * puzzles.length)]();
+    }
+
+    function generateMathPuzzle() {
+      const a = Math.floor(Math.random() * 40) + 10;
+      const b = Math.floor(Math.random() * 40) + 10;
+      const ops = [
+        { sym: '+', fn: (x,y) => x+y },
+        { sym: '-', fn: (x,y) => x-y },
+      ];
+      const op = ops[Math.floor(Math.random() * ops.length)];
+      return {
+        emoji: '🧮',
+        title: 'Resuelve',
+        question: `${a} ${op.sym} ${b} = ?`,
+        answer: String(op.fn(a, b)),
+        hint: 'Escribe el número'
+      };
+    }
+
+    function generateMultiplyPuzzle() {
+      const a = Math.floor(Math.random() * 9) + 2;
+      const b = Math.floor(Math.random() * 9) + 2;
+      return {
+        emoji: '✖️',
+        title: 'Multiplica',
+        question: `${a} × ${b} = ?`,
+        answer: String(a * b),
+        hint: 'Escribe el resultado'
+      };
+    }
+
+    function generateSequencePuzzle() {
+      const type = Math.floor(Math.random() * 3);
+      let seq, answer;
+      if (type === 0) {
+        // arithmetic
+        const start = Math.floor(Math.random() * 10) + 1;
+        const step = Math.floor(Math.random() * 5) + 2;
+        seq = Array.from({length: 4}, (_, i) => start + step * i);
+        answer = String(start + step * 4);
+      } else if (type === 1) {
+        // doubles
+        const start = Math.floor(Math.random() * 3) + 2;
+        seq = Array.from({length: 4}, (_, i) => start * (2 ** i));
+        answer = String(start * (2 ** 4));
+      } else {
+        // squares
+        const base = Math.floor(Math.random() * 3) + 2;
+        seq = [base**1, base**2, base**3, base**4];
+        answer = String(base**5);
+      }
+      return {
+        emoji: '🔢',
+        title: 'Completa la secuencia',
+        question: seq.join(', ') + ', ?',
+        answer,
+        hint: '¿Qué número sigue?'
+      };
+    }
+
+    function generateEmojiMathPuzzle() {
+      const emojis = ['🍎','🌟','🔥','🎒','⚡','🐚'];
+      const e1 = emojis[Math.floor(Math.random() * emojis.length)];
+      let e2 = e1;
+      while (e2 === e1) e2 = emojis[Math.floor(Math.random() * emojis.length)];
+      const v1 = Math.floor(Math.random() * 8) + 2;
+      const v2 = Math.floor(Math.random() * 8) + 2;
+      return {
+        emoji: '🧩',
+        title: 'Puzzle emoji',
+        question: `Si ${e1} = ${v1} y ${e2} = ${v2}\n¿Cuánto es ${e1} + ${e2}?`,
+        answer: String(v1 + v2),
+        hint: 'Suma los valores'
+      };
+    }
+
+    function generateRomanPuzzle() {
+      const romans = [
+        { r: 'III', n: 3 }, { r: 'IV', n: 4 }, { r: 'VII', n: 7 },
+        { r: 'IX', n: 9 }, { r: 'XII', n: 12 }, { r: 'XV', n: 15 },
+        { r: 'XX', n: 20 }, { r: 'XIV', n: 14 }, { r: 'XI', n: 11 },
+      ];
+      const pick = romans[Math.floor(Math.random() * romans.length)];
+      return {
+        emoji: '🏛️',
+        title: 'Números romanos',
+        question: `¿Cuánto vale ${pick.r}?`,
+        answer: String(pick.n),
+        hint: 'Escribe el número en arábigo'
+      };
+    }
+
+    function generateWordPuzzle() {
+      const words = [
+        { q: '¿Cuántas letras tiene "SANTIAGO"?', a: '8' },
+        { q: '¿Cuántas letras tiene "CAMINO"?', a: '6' },
+        { q: '¿Cuántas vocales tiene "PEREGRINO"?', a: '4' },
+        { q: '¿Cuántas consonantes tiene "GALICIA"?', a: '3' },
+        { q: '"BUEN CAMINO" al revés empieza por...?\n(una letra)', a: 'O' },
+        { q: '¿Cuántas letras tiene "MOCHILA"?', a: '7' },
+      ];
+      const pick = words[Math.floor(Math.random() * words.length)];
+      return {
+        emoji: '📝',
+        title: 'Palabras',
+        question: pick.q,
+        answer: pick.a,
+        hint: 'Piensa bien...'
+      };
+    }
+
+    function showPuzzle() {
+      return new Promise((resolve) => {
+        const puzzle = generatePuzzle();
+        const overlay = document.createElement('div');
+        overlay.className = 'puzzle-overlay';
+        overlay.innerHTML = `
+          <div class="puzzle-box">
+            <div class="puzzle-emoji">${puzzle.emoji}</div>
+            <h2>${puzzle.title}</h2>
+            <div class="puzzle-question" style="white-space:pre-line">${puzzle.question}</div>
+            <input type="text" id="puzzleAnswer" placeholder="Tu respuesta" autocomplete="off">
+            <div class="puzzle-hint">${puzzle.hint}</div>
+            <div class="puzzle-buttons">
+              <button class="btn btn-secondary" id="puzzleCancel">Cancelar</button>
+              <button class="btn btn-primary" id="puzzleSubmit">✓ Responder</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+
+        const input = overlay.querySelector('#puzzleAnswer');
+        const box = overlay.querySelector('.puzzle-box');
+        input.focus();
+
+        function checkAnswer() {
+          const userAns = input.value.trim().toUpperCase();
+          if (userAns === puzzle.answer.toUpperCase()) {
+            overlay.remove();
+            resolve(true);
+          } else {
+            box.classList.remove('puzzle-shake');
+            void box.offsetWidth; // reflow
+            box.classList.add('puzzle-shake');
+            input.value = '';
+            input.placeholder = 'Inténtalo de nuevo...';
+          }
+        }
+
+        overlay.querySelector('#puzzleSubmit').addEventListener('click', checkAnswer);
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });
+        overlay.querySelector('#puzzleCancel').addEventListener('click', () => {
+          overlay.remove();
+          resolve(false);
+        });
+      });
+    }
+
+    // ---- Location marking ----
+    async function markLocation() {
       const code = document.getElementById('codeInput').value;
       if (!code) { showToast('Introduce el código', 'error'); return; }
+
+      // Show puzzle before allowing location mark
+      const passed = await showPuzzle();
+      if (!passed) return;
 
       const btn = document.getElementById('markBtn');
       btn.disabled = true;
@@ -286,7 +526,7 @@
               const err = await res.json();
               showToast(err.error || 'Error', 'error');
             } else {
-              showToast('Ubicación marcada!');
+              showToast('🎉 Puzzle resuelto y ubicación marcada!');
               document.getElementById('noteInput').value = '';
               await loadLocations();
             }

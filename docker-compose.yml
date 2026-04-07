@@ -7,7 +7,7 @@ services:
       - db_data:/data
     environment:
       - PORT=3000
-      - ACCESS_CODE=20042904
+      - ACCESS_CODE=20020429
     restart: unless-stopped
 
 volumes:
